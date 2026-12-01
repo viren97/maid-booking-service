@@ -23,4 +23,9 @@ public class MockPaymentGateway implements PaymentGateway {
         }
         return GatewayResult.approved(gatewayReference);
     }
+
+    @Override
+    public GatewayResult refund(String reference, String chargeReference, Money amount) {
+        return GatewayResult.approved("MOCK-REFUND-" + UUID.randomUUID());
+    }
 }

@@ -9,13 +9,8 @@ import dev.viren.maidbooking.booking.Occurrence;
 import dev.viren.maidbooking.booking.OccurrenceStatus;
 import dev.viren.maidbooking.common.error.DomainException;
 import dev.viren.maidbooking.common.error.ErrorCode;
-import dev.viren.maidbooking.common.lock.StripedLockManager;
 import dev.viren.maidbooking.common.money.Money;
 import dev.viren.maidbooking.payment.PaymentService.PaymentOutcome;
-import dev.viren.maidbooking.payment.idempotency.InMemoryIdempotencyStore;
-import dev.viren.maidbooking.payment.method.CardPaymentProcessor;
-import dev.viren.maidbooking.payment.method.UpiPaymentProcessor;
-import dev.viren.maidbooking.payment.method.WalletPaymentProcessor;
 import dev.viren.maidbooking.support.TestServices;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,11 +27,8 @@ class PaymentServiceTest {
     private static final PaymentInstrument DECLINED = new PaymentInstrument.Upi("fail@upi");
 
     private final TestServices services = new TestServices();
-    private final InMemoryPaymentRepository payments = new InMemoryPaymentRepository();
-    private final PaymentService paymentService = new PaymentService(services.bookingService,
-            List.of(new CardPaymentProcessor(services.gateway), new UpiPaymentProcessor(services.gateway),
-                    new WalletPaymentProcessor(services.gateway)),
-            new InMemoryIdempotencyStore(), payments, new StripedLockManager(), services.clock);
+    private final InMemoryPaymentRepository payments = services.payments;
+    private final PaymentService paymentService = services.paymentService;
     private final Booking booking = services.bookMondays(4);   // 4 visits × ₹600
 
     private PaymentOutcome pay(String key, List<String> visitIds, PaymentInstrument instrument) {

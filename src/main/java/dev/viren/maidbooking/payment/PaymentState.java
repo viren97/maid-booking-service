@@ -4,14 +4,14 @@ import dev.viren.maidbooking.common.error.DomainException;
 import dev.viren.maidbooking.common.error.ErrorCode;
 
 /**
- * State pattern for a payment, same shape as {@code OccurrenceState}:
+ * State pattern for anything sent to the gateway (payments and refunds), same shape as {@code OccurrenceState}:
  *
  * <pre>
  *   INITIATED ──gateway approved──▶ SUCCEEDED
  *       └──────gateway declined──▶ FAILED
  * </pre>
  *
- * The payment is saved as INITIATED <i>before</i> the gateway is called, so an attempt is never lost. If the gateway
+ * The record is saved as INITIATED <i>before</i> the gateway is called, so an attempt is never lost. If the gateway
  * gives no answer it stays INITIATED (outcome unknown) rather than being assumed failed.
  */
 public abstract sealed class PaymentState
@@ -35,17 +35,17 @@ public abstract sealed class PaymentState
         };
     }
 
-    void succeed(Payment payment, String gatewayReference) {
-        throw reject(payment, PaymentStatus.SUCCEEDED);
+    void succeed(GatewayTransaction transaction, String gatewayReference) {
+        throw reject(transaction, PaymentStatus.SUCCEEDED);
     }
 
-    void fail(Payment payment, String gatewayReference, String reason) {
-        throw reject(payment, PaymentStatus.FAILED);
+    void fail(GatewayTransaction transaction, String gatewayReference, String reason) {
+        throw reject(transaction, PaymentStatus.FAILED);
     }
 
-    private DomainException reject(Payment payment, PaymentStatus target) {
+    private DomainException reject(GatewayTransaction transaction, PaymentStatus target) {
         return new DomainException(ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "Payment " + payment.id() + " cannot move from " + status + " to " + target);
+                transaction.describe() + " cannot move from " + status + " to " + target);
     }
 
     static final class Initiated extends PaymentState {
@@ -54,13 +54,13 @@ public abstract sealed class PaymentState
         }
 
         @Override
-        void succeed(Payment payment, String gatewayReference) {
-            payment.markSucceeded(gatewayReference);
+        void succeed(GatewayTransaction transaction, String gatewayReference) {
+            transaction.markSucceeded(gatewayReference);
         }
 
         @Override
-        void fail(Payment payment, String gatewayReference, String reason) {
-            payment.markFailed(gatewayReference, reason);
+        void fail(GatewayTransaction transaction, String gatewayReference, String reason) {
+            transaction.markFailed(gatewayReference, reason);
         }
     }
 

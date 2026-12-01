@@ -9,13 +9,26 @@ import dev.viren.maidbooking.booking.handler.InstantBookingHandler;
 import dev.viren.maidbooking.booking.handler.RecurringBookingHandler;
 import dev.viren.maidbooking.booking.handler.ScheduledBookingHandler;
 import dev.viren.maidbooking.booking.request.RecurringBookingRequest;
+import dev.viren.maidbooking.cancellation.CancellationService;
+import dev.viren.maidbooking.common.lock.StripedLockManager;
 import dev.viren.maidbooking.common.money.Money;
 import dev.viren.maidbooking.common.time.RecurrenceRule;
 import dev.viren.maidbooking.config.AppProperties;
 import dev.viren.maidbooking.maid.InMemoryMaidRepository;
 import dev.viren.maidbooking.maid.MaidService;
 import dev.viren.maidbooking.maid.ServiceType;
+import dev.viren.maidbooking.payment.InMemoryPaymentRepository;
+import dev.viren.maidbooking.payment.InMemoryRefundRepository;
+import dev.viren.maidbooking.payment.PayCommand;
+import dev.viren.maidbooking.payment.PaymentInstrument;
 import dev.viren.maidbooking.payment.PaymentMethod;
+import dev.viren.maidbooking.payment.PaymentService;
+import dev.viren.maidbooking.payment.RefundService;
+import dev.viren.maidbooking.payment.idempotency.InMemoryIdempotencyStore;
+import dev.viren.maidbooking.payment.method.CardPaymentProcessor;
+import dev.viren.maidbooking.payment.method.UpiPaymentProcessor;
+import dev.viren.maidbooking.payment.method.WalletPaymentProcessor;
+import dev.viren.maidbooking.payment.refund.TieredRefundPolicy;
 import dev.viren.maidbooking.payment.gateway.GatewayResult;
 import dev.viren.maidbooking.payment.gateway.MockPaymentGateway;
 import dev.viren.maidbooking.payment.gateway.PaymentGateway;
@@ -48,6 +61,16 @@ public class TestServices {
             List.of(new InstantBookingHandler(clock), new ScheduledBookingHandler(clock),
                     new RecurringBookingHandler(clock, properties)),
             new MaidService(maids), availability, new StandardPricingStrategy(), bookings, clock);
+    public final StripedLockManager bookingLocks = new StripedLockManager();
+    public final InMemoryPaymentRepository payments = new InMemoryPaymentRepository();
+    public final PaymentService paymentService = new PaymentService(bookingService,
+            List.of(new CardPaymentProcessor(gateway), new UpiPaymentProcessor(gateway), new WalletPaymentProcessor(gateway)),
+            new InMemoryIdempotencyStore(), payments, bookingLocks, clock);
+    public final InMemoryRefundRepository refunds = new InMemoryRefundRepository();
+    public final RefundService refundService =
+            new RefundService(paymentService, gateway, new TieredRefundPolicy(), refunds, clock);
+    public final CancellationService cancellationService =
+            new CancellationService(bookingService, availability, refundService, bookingLocks, clock);
 
     public TestServices() {
         maids.save(TestData.maid("asha"));
@@ -60,13 +83,20 @@ public class TestServices {
                         TestData.MONDAY, TestData.MONDAY.plusWeeks(weeks - 1))));
     }
 
+    /** Pays every pending visit of the booking by UPI. */
+    public void payAll(Booking booking) {
+        paymentService.pay(new PayCommand(booking.id(), "pay-" + booking.id(), null,
+                new PaymentInstrument.Upi("cust42@okicici")));
+    }
+
     /**
-     * The mock gateway, counting how many charges reach it. {@link #onCharge} runs inside each call (to look at what
-     * was saved before the call); {@link #unavailable} makes the call throw, like a timeout.
+     * The mock gateway, counting the calls that reach it. {@link #onCharge} runs inside each charge (to look at what
+     * was saved before the call); {@link #unavailable} makes every call throw, like a timeout.
      */
     public static class CountingGateway implements PaymentGateway {
         private final MockPaymentGateway delegate = new MockPaymentGateway();
         public final AtomicInteger charges = new AtomicInteger();
+        public final AtomicInteger refunds = new AtomicInteger();
         public volatile Consumer<String> onCharge = reference -> { };
         public volatile boolean unavailable;
 
@@ -74,10 +104,21 @@ public class TestServices {
         public GatewayResult charge(String reference, Money amount, PaymentMethod method, String account) {
             charges.incrementAndGet();
             onCharge.accept(reference);
+            failIfUnavailable();
+            return delegate.charge(reference, amount, method, account);
+        }
+
+        @Override
+        public GatewayResult refund(String reference, String chargeReference, Money amount) {
+            refunds.incrementAndGet();
+            failIfUnavailable();
+            return delegate.refund(reference, chargeReference, amount);
+        }
+
+        private void failIfUnavailable() {
             if (unavailable) {
                 throw new IllegalStateException("gateway timed out");
             }
-            return delegate.charge(reference, amount, method, account);
         }
     }
 }
