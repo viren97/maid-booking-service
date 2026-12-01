@@ -227,7 +227,8 @@ Header `Idempotency-Key` (required, any unique string per payment attempt).
 - The mock gateway approves everything except the VPA `fail@upi`, card token `tok_declined`, and wallet id
   `w-declined`.
 
-`201 Created`, `Location: /api/v1/payments/{id}`. A declined payment is still recorded, with `status: "FAILED"`.
+`201 Created`, `Location: /api/v1/payments/{id}`. The payment is saved as `INITIATED` before the gateway is called,
+then becomes `SUCCEEDED` or `FAILED`. A declined payment is still recorded, with `status: "FAILED"`.
 
 ```json
 {
@@ -245,6 +246,7 @@ Header `Idempotency-Key` (required, any unique string per payment attempt).
 | A visit is already paid or cancelled | `409 ILLEGAL_STATE_TRANSITION` |
 | A visit isn't part of this booking | `404` |
 | No unpaid visits left | `409 ILLEGAL_STATE_TRANSITION` |
+| Gateway didn't answer | `502 GATEWAY_ERROR`; the payment stays `INITIATED` (outcome unknown). Retrying with the same key returns it (`200`) without charging again. |
 
 ### `GET /payments/{id}`
 
@@ -299,3 +301,4 @@ Errors: `404` unknown booking or visit · `409 ILLEGAL_STATE_TRANSITION` visit a
 | 409 | `CANCELLATION_NOT_ALLOWED` | Visit has already started |
 | 409 | `REQUEST_IN_PROGRESS` | Duplicate payment request while the first is still running |
 | 422 | `IDEMPOTENCY_KEY_REUSED` | Same `Idempotency-Key` with a different body |
+| 502 | `GATEWAY_ERROR` | The payment gateway didn't answer; the payment stays `INITIATED` |

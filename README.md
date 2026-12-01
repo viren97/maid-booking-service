@@ -164,6 +164,18 @@ stateDiagram-v2
 A booking's status is worked out from its visits (all cancelled → `CANCELLED`, every remaining visit confirmed →
 `CONFIRMED`, otherwise `PENDING_PAYMENT`), so it can never disagree with them.
 
+### Payment lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> INITIATED : saved before calling the gateway
+    INITIATED --> SUCCEEDED : gateway approved (visits confirmed)
+    INITIATED --> FAILED : gateway declined (visits stay pending)
+    INITIATED --> INITIATED : gateway didn't answer (502, outcome unknown)
+    SUCCEEDED --> [*]
+    FAILED --> [*]
+```
+
 ## Key engineering decisions
 
 | Decision | Why | Alternative considered |
@@ -173,6 +185,7 @@ A booking's status is worked out from its visits (all cancelled → `CANCELLED`,
 | A recurring booking is all-or-nothing | If any date clashes, nothing is booked and the 409 lists the clashing dates | Book the free dates and skip the rest |
 | Pay and cancel take a per-booking striped lock (booking lock, then maid lock) | Pay and cancel on the same booking can't interleave; a fixed lock order means no deadlock | Compare-and-set on the visit status |
 | Payments are synchronous through a mock gateway | Matches the brief; the gateway sits behind an interface | Async payments over a queue (see below) |
+| A payment is saved as `INITIATED` before the gateway is called | An attempt is never lost; if the gateway doesn't answer, it stays `INITIATED` (never assumed failed) and the idempotency key keeps pointing at it, so a retry can't charge twice | Save only after the gateway answers (loses attempts on a crash or timeout) |
 | `Idempotency-Key` claimed with `putIfAbsent` before calling the gateway | A repeat returns the same payment; a reused key with a different body → 422; a duplicate still in flight → 409 | Redis `SETNX` or a unique database column |
 | Booking types, filters, payment methods, pricing and refund policy are strategies | New ones are added as a class, without editing existing code | `switch` on an enum |
 | Money is `long` paise | No rounding or scale bugs | `BigDecimal` with scale 2 |
@@ -194,3 +207,4 @@ A booking's status is worked out from its visits (all cancelled → `CANCELLED`,
 - **Hold expiry** so an unpaid booking releases its slot after a few minutes.
 - **A real database** with an exclusion constraint on (maid, time range) as the final guard against double-booking.
 - **Scheduled charging** of each recurring visit before it happens.
+- **Reconciliation** of payments left `INITIATED` by a gateway timeout, by asking the gateway for their status.
