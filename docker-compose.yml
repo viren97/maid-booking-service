@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    image: maid-booking-service
+    ports:
+      - "8080:8080"
+    environment:
+      PRICING_STRATEGY: standard          # or: peak
+      # PRICING_PEAK_START: "07:00"
+      # PRICING_PEAK_END: "10:00"
+      # PRICING_PEAK_SURCHARGE_PERCENT: "20"

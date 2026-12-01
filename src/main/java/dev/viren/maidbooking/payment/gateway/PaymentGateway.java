@@ -14,4 +14,7 @@ public interface PaymentGateway {
      * {@code reference} is our payment id, which a real provider would use to de-duplicate retries.
      */
     GatewayResult charge(String reference, Money amount, PaymentMethod method, String account);
+
+    /** Returns {@code amount} of an earlier charge, identified by the gateway's reference for that charge. */
+    GatewayResult refund(String reference, String chargeReference, Money amount);
 }

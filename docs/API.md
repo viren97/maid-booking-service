@@ -23,7 +23,9 @@ OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
 ## Try it end to end
 
-Needs `curl` and `jq`. Start the app first ([how](RUNNING.md)). Every step builds on the previous one.
+Needs `curl` and `jq`. Start the app first ([how](RUNNING.md)). Every step builds on the previous one. The dates
+are in December 2026; bookings must be in the future, so if you run this later, move the dates forward.
+`MaidBookingFlowIntegrationTest` runs these same steps on every build.
 
 ```bash
 BASE=http://localhost:8080/api/v1
@@ -257,10 +259,11 @@ then becomes `SUCCEEDED` or `FAILED`. A declined payment is still recorded, with
 ### `POST /bookings/{id}/occurrences/{occurrenceId}/cancellations`: one visit
 ### `POST /bookings/{id}/cancellations`: the whole series
 
-Optional body: `{"reason": "travelling"}`. Cancelling the series cancels every visit that hasn't started and isn't
-already cancelled; visits in the past are left as they are. The slot is freed straight away.
+No request body. Cancelling the series cancels every visit that hasn't started and isn't already cancelled; visits
+in the past are left as they are. The slot is freed straight away.
 
-Refunds apply only to paid visits:
+Refunds apply only to paid visits. Like a payment, a refund is saved as `INITIATED` before the gateway is called; if
+the gateway doesn't answer, the visit is still cancelled and the refund stays `INITIATED`.
 
 | Time before the visit starts | Refund |
 |---|---|
@@ -278,8 +281,8 @@ Refunds apply only to paid visits:
 }
 ```
 
-Errors: `404` unknown booking or visit · `409 ILLEGAL_STATE_TRANSITION` visit already cancelled ·
-`409 CANCELLATION_NOT_ALLOWED` visit already started.
+Errors: `404` unknown booking or visit · `409 ILLEGAL_STATE_TRANSITION` visit already cancelled, or no upcoming
+visits left in the series · `409 CANCELLATION_NOT_ALLOWED` visit already started.
 
 ## Errors
 

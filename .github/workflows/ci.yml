@@ -17,3 +17,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and test
         run: ./gradlew --no-daemon build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t maid-booking-service .
+      - name: Start container and check health and Swagger
+        run: |
+          docker run -d --name app -p 8080:8080 maid-booking-service
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8080/actuator/health | grep -q UP; then break; fi
+            sleep 2
+          done
+          curl -fs http://localhost:8080/actuator/health
+          curl -fs -o /dev/null http://localhost:8080/v3/api-docs
+          curl -fs -o /dev/null -X POST http://localhost:8080/api/v1/maids -H 'Content-Type: application/json' \
+            -d '{"name":"Asha","gender":"FEMALE","locality":"Koramangala","rating":4.6,
+                 "services":[{"serviceType":"CLEANING","hourlyRate":"300.00"}],
+                 "availability":[{"day":"MONDAY","from":"08:00","to":"14:00"}]}'
+      - name: Container logs
+        if: always()
+        run: docker logs app || true

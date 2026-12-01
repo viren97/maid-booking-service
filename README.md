@@ -195,7 +195,8 @@ stateDiagram-v2
 - One time zone (Asia/Kolkata).
 - Locality is an exact match; no geo search.
 - Instant booking starts at the current time; the customer chooses the maid.
-- A recurring booking needs an end date.
+- A recurring booking needs an end date and can span at most 90 days.
+- Cards are charged by token (`tok_…`); card numbers never reach the service.
 - A maid does one job at a time.
 - Customers aren't onboarded; `customerId` is a plain identifier. No authentication.
 - A booking that's never paid keeps its slot until it's cancelled.
