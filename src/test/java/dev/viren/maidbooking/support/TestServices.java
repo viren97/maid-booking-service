@@ -29,6 +29,7 @@ import java.time.LocalTime;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /**
  * The real services wired over in-memory storage, without Spring, with "now" fixed at Tuesday 1 Dec 2026 12:00 IST.
@@ -59,14 +60,23 @@ public class TestServices {
                         TestData.MONDAY, TestData.MONDAY.plusWeeks(weeks - 1))));
     }
 
-    /** The mock gateway, counting how many charges reach it. */
+    /**
+     * The mock gateway, counting how many charges reach it. {@link #onCharge} runs inside each call (to look at what
+     * was saved before the call); {@link #unavailable} makes the call throw, like a timeout.
+     */
     public static class CountingGateway implements PaymentGateway {
         private final MockPaymentGateway delegate = new MockPaymentGateway();
         public final AtomicInteger charges = new AtomicInteger();
+        public volatile Consumer<String> onCharge = reference -> { };
+        public volatile boolean unavailable;
 
         @Override
         public GatewayResult charge(String reference, Money amount, PaymentMethod method, String account) {
             charges.incrementAndGet();
+            onCharge.accept(reference);
+            if (unavailable) {
+                throw new IllegalStateException("gateway timed out");
+            }
             return delegate.charge(reference, amount, method, account);
         }
     }

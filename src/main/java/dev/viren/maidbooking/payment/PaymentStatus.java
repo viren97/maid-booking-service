@@ -1,7 +1,9 @@
 package dev.viren.maidbooking.payment;
 
-/** Final as soon as the payment is recorded: payments are synchronous, so there is no in-between state. */
+/** Transitions live in {@link PaymentState}. */
 public enum PaymentStatus {
+    /** Saved before the gateway is called; stays here if the gateway gave no answer (outcome unknown). */
+    INITIATED,
     SUCCEEDED,
     FAILED
 }

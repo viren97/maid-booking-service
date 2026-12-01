@@ -8,7 +8,8 @@ public enum ErrorCode {
     ILLEGAL_STATE_TRANSITION("Illegal state transition"),
     CANCELLATION_NOT_ALLOWED("Cancellation not allowed"),
     REQUEST_IN_PROGRESS("Request in progress"),
-    IDEMPOTENCY_KEY_REUSED("Idempotency key reused");
+    IDEMPOTENCY_KEY_REUSED("Idempotency key reused"),
+    GATEWAY_ERROR("Payment gateway error");
 
     private final String title;
 

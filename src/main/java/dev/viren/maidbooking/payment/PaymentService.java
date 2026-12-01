@@ -24,12 +24,13 @@ import org.springframework.stereotype.Service;
  *   <li>Validate the payment details (before anything is claimed or charged).</li>
  *   <li>Claim the {@code Idempotency-Key}: a repeat returns the original payment; a reused key → 422; a duplicate
  *       still running → 409.</li>
- *   <li>Under the booking's lock: check the visits are awaiting payment, charge, record the payment, and on success
- *       confirm the visits. The lock stops a cancellation from interleaving with a payment on the same booking.</li>
+ *   <li>Under the booking's lock: check the visits are awaiting payment, save the payment as INITIATED, charge, then
+ *       move it to SUCCEEDED (and confirm the visits) or FAILED. The lock stops a cancellation from interleaving
+ *       with a payment on the same booking.</li>
  * </ol>
  *
  * A declined charge is recorded as FAILED and the visits stay PENDING_PAYMENT, so the customer can pay again with a
- * new key. Paying for several visits at once or one at a time is the caller's choice; that is how a recurring
+ * new key. If the gateway gives no answer, the payment stays INITIATED and the call fails with 502. Paying for several visits at once or one at a time is the caller's choice; that is how a recurring
  * booking is paid per visit.
  */
 @Service
@@ -69,6 +70,12 @@ public class PaymentService {
             Payment payment = bookingLocks.withLock(command.bookingId(), () -> charge(command, processor));
             idempotency.complete(command.idempotencyKey(), payment.id());
             return new PaymentOutcome(payment, false);
+        } catch (GatewayCallFailed e) {
+            // Outcome unknown: the money may have moved. Keep the key on the INITIATED payment so a retry with the
+            // same key shows it instead of charging again.
+            idempotency.complete(command.idempotencyKey(), e.paymentId);
+            throw new DomainException(ErrorCode.GATEWAY_ERROR, "The payment gateway did not answer; payment "
+                    + e.paymentId + " is INITIATED. Retry with the same Idempotency-Key to see its status.");
         } catch (RuntimeException e) {
             idempotency.release(command.idempotencyKey());
             throw e;
@@ -83,18 +90,35 @@ public class PaymentService {
         Booking booking = bookingService.get(command.bookingId());
         List<Occurrence> visits = visitsToPay(booking, command.occurrenceIds());
         Money amount = visits.stream().map(Occurrence::price).reduce(Money.ZERO, Money::plus);
-        String paymentId = UUID.randomUUID().toString();
 
-        GatewayResult result = processor.charge(paymentId, amount, command.instrument());
+        // Recorded before calling out, so an attempt is never lost even if the call never returns.
+        Payment payment = payments.save(Payment.initiate(UUID.randomUUID().toString(), booking.id(),
+                visits.stream().map(Occurrence::id).toList(), amount, command.instrument().method(), clock.instant()));
 
-        Payment payment = payments.save(new Payment(paymentId, booking.id(),
-                visits.stream().map(Occurrence::id).toList(), amount, command.instrument().method(),
-                result.success() ? PaymentStatus.SUCCEEDED : PaymentStatus.FAILED,
-                result.reference(), result.message(), clock.instant()));
-        if (payment.succeeded()) {
-            visits.forEach(visit -> visit.confirm(paymentId));
+        GatewayResult result;
+        try {
+            result = processor.charge(payment.id(), amount, command.instrument());
+        } catch (RuntimeException e) {
+            throw new GatewayCallFailed(payment.id(), e);
         }
-        return payment;
+
+        if (result.success()) {
+            payment.succeed(result.reference());
+            visits.forEach(visit -> visit.confirm(payment.id()));
+        } else {
+            payment.fail(result.reference(), result.message());
+        }
+        return payments.save(payment);
+    }
+
+    /** The gateway threw instead of answering; the payment it was charging stays INITIATED. */
+    private static final class GatewayCallFailed extends RuntimeException {
+        private final String paymentId;
+
+        GatewayCallFailed(String paymentId, RuntimeException cause) {
+            super(cause);
+            this.paymentId = paymentId;
+        }
     }
 
     private static List<Occurrence> visitsToPay(Booking booking, List<String> occurrenceIds) {

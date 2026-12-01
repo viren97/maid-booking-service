@@ -68,6 +68,33 @@ class PaymentServiceTest {
     }
 
     @Test
+    void pay_paymentIsSavedAsInitiatedBeforeTheGatewayIsCalled() {
+        List<PaymentStatus> statusSeenByGateway = new ArrayList<>();
+        services.gateway.onCharge = reference ->
+                statusSeenByGateway.add(payments.findById(reference).orElseThrow().status());
+
+        Payment payment = pay("k1", null, UPI).payment();
+
+        assertThat(statusSeenByGateway).containsExactly(PaymentStatus.INITIATED);
+        assertThat(payment.status()).isEqualTo(PaymentStatus.SUCCEEDED);
+        assertThat(payment.gatewayReference()).startsWith("MOCK-");
+    }
+
+    @Test
+    void pay_gatewayDoesNotAnswer_paymentStaysInitiatedAndRetryWithSameKeyDoesNotChargeAgain() {
+        services.gateway.unavailable = true;
+
+        assertCode(() -> pay("k1", null, UPI), ErrorCode.GATEWAY_ERROR);
+
+        services.gateway.unavailable = false;
+        PaymentOutcome retry = pay("k1", null, UPI);
+        assertThat(retry.replayed()).isTrue();
+        assertThat(retry.payment().status()).isEqualTo(PaymentStatus.INITIATED);
+        assertThat(services.gateway.charges.get()).isEqualTo(1);
+        assertThat(booking.occurrencesWithStatus(OccurrenceStatus.PENDING_PAYMENT)).hasSize(4);
+    }
+
+    @Test
     void pay_oneVisitOfARecurringBooking_confirmsOnlyThatVisit() {
         Payment payment = pay("k1", ids(0), UPI).payment();
 

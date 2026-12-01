@@ -78,6 +78,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case SLOT_UNAVAILABLE, ILLEGAL_STATE_TRANSITION, CANCELLATION_NOT_ALLOWED, REQUEST_IN_PROGRESS ->
                     HttpStatus.CONFLICT;
             case IDEMPOTENCY_KEY_REUSED -> HttpStatus.UNPROCESSABLE_ENTITY;
+            case GATEWAY_ERROR -> HttpStatus.BAD_GATEWAY;
         };
     }
 
