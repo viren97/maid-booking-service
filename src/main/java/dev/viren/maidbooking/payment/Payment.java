@@ -4,11 +4,13 @@ import dev.viren.maidbooking.common.money.Money;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import lombok.Getter;
 
 /**
  * One charge attempt for one or more visits of a booking. Created as INITIATED and saved before the gateway is
  * called; the gateway's answer then moves it to SUCCEEDED or FAILED (lifecycle in {@link GatewayTransaction}).
  */
+@Getter
 public final class Payment extends GatewayTransaction {
 
     private final String bookingId;
@@ -35,25 +37,5 @@ public final class Payment extends GatewayTransaction {
     @Override
     String kind() {
         return "Payment";
-    }
-
-    public String bookingId() {
-        return bookingId;
-    }
-
-    public List<String> occurrenceIds() {
-        return occurrenceIds;
-    }
-
-    public Money amount() {
-        return amount;
-    }
-
-    public PaymentMethod method() {
-        return method;
-    }
-
-    public Instant createdAt() {
-        return createdAt;
     }
 }

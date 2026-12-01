@@ -1,6 +1,9 @@
 package dev.viren.maidbooking.common.error;
 
+import lombok.Getter;
+
 /** Stable, machine-readable error codes returned in the {@code code} field of every error response. */
+@Getter
 public enum ErrorCode {
     VALIDATION_FAILED("Validation failed"),
     NOT_FOUND("Not found"),
@@ -15,9 +18,5 @@ public enum ErrorCode {
 
     ErrorCode(String title) {
         this.title = title;
-    }
-
-    public String title() {
-        return title;
     }
 }

@@ -1,6 +1,9 @@
 package dev.viren.maidbooking.common.error;
 
+import lombok.Getter;
+
 /** A business-rule failure. The API layer turns {@link #code()} into an HTTP status. */
+@Getter
 public class DomainException extends RuntimeException {
 
     private final ErrorCode code;
@@ -16,9 +19,5 @@ public class DomainException extends RuntimeException {
 
     public static DomainException validation(String message) {
         return new DomainException(ErrorCode.VALIDATION_FAILED, message);
-    }
-
-    public ErrorCode code() {
-        return code;
     }
 }
