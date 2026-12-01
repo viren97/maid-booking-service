@@ -7,17 +7,15 @@ import dev.viren.maidbooking.common.error.DomainException;
 import dev.viren.maidbooking.common.time.TimeRange;
 import java.time.Clock;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /** One visit at a chosen time, which must be in the future. */
 @Component
+@RequiredArgsConstructor
 public class ScheduledBookingHandler implements BookingTypeHandler {
 
     private final Clock clock;
-
-    public ScheduledBookingHandler(Clock clock) {
-        this.clock = clock;
-    }
 
     @Override
     public BookingType key() {

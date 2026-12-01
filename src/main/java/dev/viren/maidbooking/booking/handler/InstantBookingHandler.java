@@ -7,17 +7,15 @@ import dev.viren.maidbooking.common.time.TimeRange;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /** One visit starting now (to the minute). Availability then decides whether the maid is free right now. */
 @Component
+@RequiredArgsConstructor
 public class InstantBookingHandler implements BookingTypeHandler {
 
     private final Clock clock;
-
-    public InstantBookingHandler(Clock clock) {
-        this.clock = clock;
-    }
 
     @Override
     public BookingType key() {

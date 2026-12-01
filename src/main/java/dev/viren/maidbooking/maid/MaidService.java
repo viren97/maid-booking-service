@@ -2,16 +2,14 @@ package dev.viren.maidbooking.maid;
 
 import dev.viren.maidbooking.common.error.DomainException;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class MaidService {
 
     private final MaidRepository maids;
-
-    public MaidService(MaidRepository maids) {
-        this.maids = maids;
-    }
 
     public Maid onboard(MaidRegistration registration) {
         Maid maid = new Maid(

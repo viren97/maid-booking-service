@@ -3,7 +3,7 @@
 Backend for a home-services platform: customers find maids who are free at the time they need, book them
 (instant, scheduled or recurring), pay for the booking, and cancel a single visit or a whole series.
 
-**Stack:** Java 17 · Spring Boot 3 · in-memory storage behind repository interfaces · JUnit 5
+**Stack:** Java 17 · Spring Boot 3 · Lombok (getters only, no setters) · in-memory storage behind repository interfaces · JUnit 5
 
 > Docs: [Running & Docker](docs/RUNNING.md) · [API reference + walkthrough](docs/API.md) · [Decision records](docs/adr/) · [Tests](docs/TESTING.md) · Swagger UI at `/swagger-ui.html` when running
 

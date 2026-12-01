@@ -7,12 +7,14 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import lombok.Getter;
 
 /**
  * A customer's booking of one maid: one or more dated visits. Instant and scheduled bookings have one visit; a
  * recurring booking has one per date. The three types differ only in how the visits are created
  * ({@code BookingTypeHandler}), so there is one class rather than a subclass per type.
  */
+@Getter
 public final class Booking {
 
     private final String id;
@@ -67,33 +69,5 @@ public final class Booking {
 
     public List<Occurrence> occurrencesWithStatus(OccurrenceStatus status) {
         return occurrences.stream().filter(occurrence -> occurrence.status() == status).toList();
-    }
-
-    public String id() {
-        return id;
-    }
-
-    public String customerId() {
-        return customerId;
-    }
-
-    public String maidId() {
-        return maidId;
-    }
-
-    public ServiceType serviceType() {
-        return serviceType;
-    }
-
-    public BookingType type() {
-        return type;
-    }
-
-    public List<Occurrence> occurrences() {
-        return occurrences;
-    }
-
-    public Instant createdAt() {
-        return createdAt;
     }
 }

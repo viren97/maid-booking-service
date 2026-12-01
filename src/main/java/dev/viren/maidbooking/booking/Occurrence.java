@@ -4,26 +4,25 @@ import dev.viren.maidbooking.common.money.Money;
 import dev.viren.maidbooking.common.time.TimeRange;
 import dev.viren.maidbooking.schedule.Reservation;
 import java.util.Objects;
+import lombok.Getter;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 /**
  * One dated visit of a booking. Status changes go through {@link OccurrenceState}; callers hold the booking's lock
  * while changing it. The fields are {@code volatile} so a read without the lock (GET) always sees the latest value.
+ * Getters only: there are no setters, so nothing can change the status except the state machine.
  */
+@Getter
+@RequiredArgsConstructor
 public final class Occurrence {
 
-    private final String id;
-    private final String bookingId;
-    private final TimeRange range;
-    private final Money price;
+    private final @NonNull String id;
+    private final @NonNull String bookingId;
+    private final @NonNull TimeRange range;
+    private final @NonNull Money price;
     private volatile OccurrenceStatus status = OccurrenceStatus.PENDING_PAYMENT;
     private volatile String paymentId;
-
-    public Occurrence(String id, String bookingId, TimeRange range, Money price) {
-        this.id = Objects.requireNonNull(id, "id");
-        this.bookingId = Objects.requireNonNull(bookingId, "bookingId");
-        this.range = Objects.requireNonNull(range, "range");
-        this.price = Objects.requireNonNull(price, "price");
-    }
 
     public void confirm(String paymentId) {
         OccurrenceState.of(status).confirm(this, Objects.requireNonNull(paymentId, "paymentId"));
@@ -48,29 +47,5 @@ public final class Occurrence {
 
     public boolean isPaid() {
         return paymentId != null;
-    }
-
-    public String id() {
-        return id;
-    }
-
-    public String bookingId() {
-        return bookingId;
-    }
-
-    public TimeRange range() {
-        return range;
-    }
-
-    public Money price() {
-        return price;
-    }
-
-    public OccurrenceStatus status() {
-        return status;
-    }
-
-    public String paymentId() {
-        return paymentId;
     }
 }

@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,13 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/bookings/{bookingId}")
 @Tag(name = "Cancellations", description = "Cancel one visit or the whole series; paid visits are refunded by policy")
+@RequiredArgsConstructor
 public class CancellationController {
 
     private final CancellationService cancellationService;
-
-    public CancellationController(CancellationService cancellationService) {
-        this.cancellationService = cancellationService;
-    }
 
     @PostMapping("/occurrences/{occurrenceId}/cancellations")
     @ResponseStatus(HttpStatus.CREATED)

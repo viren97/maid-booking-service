@@ -13,6 +13,7 @@ import dev.viren.maidbooking.schedule.AvailabilityService;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
  * other way round, so there is no deadlock.
  */
 @Service
+@RequiredArgsConstructor
 public class CancellationService {
 
     private final BookingService bookingService;
@@ -31,15 +33,6 @@ public class CancellationService {
     private final RefundService refundService;
     private final StripedLockManager bookingLocks;
     private final Clock clock;
-
-    public CancellationService(BookingService bookingService, AvailabilityService availability,
-                               RefundService refundService, StripedLockManager bookingLocks, Clock clock) {
-        this.bookingService = bookingService;
-        this.availability = availability;
-        this.refundService = refundService;
-        this.bookingLocks = bookingLocks;
-        this.clock = clock;
-    }
 
     public CancellationResult cancelOccurrence(String bookingId, String occurrenceId) {
         return bookingLocks.withLock(bookingId, () -> {

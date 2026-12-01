@@ -1,6 +1,7 @@
 package dev.viren.maidbooking.payment;
 
 import java.util.Objects;
+import lombok.Getter;
 
 /**
  * Something sent to the payment gateway: a {@link Payment} (charge) or a {@link Refund}. Holds the shared lifecycle
@@ -10,6 +11,7 @@ import java.util.Objects;
  * {@link #succeed}/{@link #fail}, which go through the state machine. The changing fields are {@code volatile} so a
  * read without a lock (GET) always sees the latest value.
  */
+@Getter
 abstract class GatewayTransaction {
 
     private final String id;
@@ -47,23 +49,7 @@ abstract class GatewayTransaction {
         return kind() + " " + id;
     }
 
-    public final String id() {
-        return id;
-    }
-
-    public final PaymentStatus status() {
-        return status;
-    }
-
     public final boolean succeeded() {
         return status == PaymentStatus.SUCCEEDED;
-    }
-
-    public final String gatewayReference() {
-        return gatewayReference;
-    }
-
-    public final String failureReason() {
-        return failureReason;
     }
 }

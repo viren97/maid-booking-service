@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,13 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/maids")
 @Tag(name = "Maids", description = "Onboard maids and look them up")
+@RequiredArgsConstructor
 public class MaidController {
 
     private final MaidService maidService;
-
-    public MaidController(MaidService maidService) {
-        this.maidService = maidService;
-    }
 
     @PostMapping
     @Operation(summary = "Onboard a maid with her services, hourly rates and weekly working hours")

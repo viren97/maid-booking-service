@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
  * cancelled and its slot freed either way; the refund's status shows what still needs settling.
  */
 @Service
+@RequiredArgsConstructor
 public class RefundService {
 
     private final PaymentService paymentService;
@@ -24,15 +26,6 @@ public class RefundService {
     private final RefundPolicy policy;
     private final RefundRepository refunds;
     private final Clock clock;
-
-    public RefundService(PaymentService paymentService, PaymentGateway gateway, RefundPolicy policy,
-                         RefundRepository refunds, Clock clock) {
-        this.paymentService = paymentService;
-        this.gateway = gateway;
-        this.policy = policy;
-        this.refunds = refunds;
-        this.clock = clock;
-    }
 
     public Refund refund(Occurrence visit) {
         Payment payment = paymentService.get(visit.paymentId());
