@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: maid-booking-service
+  jackson:
+    time-zone: Asia/Kolkata
+    serialization:
+      write-dates-as-timestamps: false
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  zone: Asia/Kolkata
+  pricing:
+    strategy: ${PRICING_STRATEGY:standard}
+    peak-start: ${PRICING_PEAK_START:07:00}
+    peak-end: ${PRICING_PEAK_END:10:00}
+    peak-surcharge-percent: ${PRICING_PEAK_SURCHARGE_PERCENT:20}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
